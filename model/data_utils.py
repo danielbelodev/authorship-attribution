@@ -14,7 +14,7 @@ MIN_ARTICLES_PER_AUTHOR = 10
 
 # derStandard-Artikel enden mit einer Signatur wie "(Jakob Pflügl, 21.8.2024)".
 # Bleibt sie im Text, kann das Modell den Namen einfach ablesen statt den Schreibstil zu lernen.
-SIGNATURE_PATTERN = re.compile(r"\([^()]{1,150},\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{4}\)")
+SIGNATURE_PATTERN = re.compile(r"\([^()]{1,150}?[\s,;](?:\d{1,2}|xx)\.[\d./\s-]*\d{4}\)")
 
 
 def strip_signature(text):
