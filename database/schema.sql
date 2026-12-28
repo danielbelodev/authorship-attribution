@@ -4,7 +4,7 @@ USE diplomarbeit;
 -- Tabelle für Autoren erstellen
 CREATE TABLE authors (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) NOT NULL UNIQUE
+    name VARCHAR(255) COLLATE utf8mb4_bin NOT NULL UNIQUE
 );
 
 -- Tabelle für Artikel erstellen

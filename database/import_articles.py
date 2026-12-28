@@ -9,6 +9,7 @@ import csv
 import os
 import re
 import sys
+import unicodedata
 from datetime import timezone
 
 from dateutil import parser as date_parser
@@ -86,12 +87,17 @@ def parse_lastmod(value):
     return parsed.replace(microsecond=0)
 
 
+def name_key(name):
+    """Gleicher Schlüssel für "Ljubiša Tošić" und "Ljubisa Tosic", unabhängig von Groß-/Kleinschreibung."""
+    decomposed = unicodedata.normalize("NFKD", name)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
 def import_articles(csv_path, engine):
     imported = skipped = 0
     with Session(engine) as session, open(csv_path, newline='', encoding='utf-8') as csv_file:
         known_urls = {url for (url,) in session.query(Article.url)}
-        # kleingeschriebene Namen als Schlüssel, weil MySQL beim UNIQUE-Index nicht auf Groß-/Kleinschreibung achtet
-        known_authors = {author.name.lower(): author for author in session.query(Author)}
+        
+        known_authors = {name_key(author.name): author for author in session.query(Author)}
 
         for row in csv.DictReader(csv_file):
             if row['url'] in known_urls:
@@ -106,9 +112,9 @@ def import_articles(csv_path, engine):
 
             article = Article(url=row['url'], lastmod=lastmod, content=row['content'])
             for name in extract_authors(row['author']):
-                author = known_authors.get(name.lower())
+                author = known_authors.get(name_key(name))
                 if author is None:
-                    author = known_authors[name.lower()] = Author(name=name)
+                    author = known_authors[name_key(name)] = Author(name=name)
                 if author not in article.authors:
                     article.authors.append(author)
             session.add(article)
