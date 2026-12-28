@@ -9,27 +9,28 @@ Team: Daniel Belogrivov und Leon Weber
 
 ## Ergebnis
 
-**65,1 % Test-Accuracy** nach drei Epochen (53,0 % → 61,3 % → 65,1 %).
+**60,2 % Test-Accuracy** nach drei Epochen (46,9 % → 56,0 % → 60,2 %).
+
+In der Diplomarbeit waren es 65,1 %. Damals standen die Namen der Autor:innen aber teilweise noch im Text. Nach der Abgabe habe ich das behoben und neu trainiert.
 
 | | |
 |---|---|
 | Modell | `bert-base-german-cased`, Fine-Tuning für Sequence Classification |
-| Daten | ca. 212.000 Artikel-Autor-Paare, nur Autor:innen mit mindestens 10 Artikeln |
+| Daten | ca. 216.000 Artikel-Autor-Paare, nur Autor:innen mit mindestens 10 Artikeln |
 | Split | 80/20 pro Autor:in, kein Artikel ist gleichzeitig in Training und Test |
-| Training | 3 Epochen, Learning Rate 5e-5, Batch Size 8, Mixed Precision, ca. 5,5 h auf einer GPU |
+| Training | 3 Epochen, Learning Rate 5e-5, Batch Size 8, Mixed Precision, ca. 2,3 h auf einer RTX 4070 Super |
 
-Der vollständige Trainingslauf steht in [`notebooks/training_original.ipynb`](notebooks/training_original.ipynb).
+Der ursprüngliche Trainingslauf aus der Diplomarbeit (65,1 %) steht in [`notebooks/training_original.ipynb`](notebooks/training_original.ipynb).
 
 ### Je mehr Artikel, desto besser
 
 ![Accuracy pro Autor:in im Verhältnis zur Artikelanzahl](results/accuracy_vs_article_count.png)
 
-Mit vielen Artikeln pro Person wird die Erkennung stabiler, bei wenigen schwankt sie stark.
-Die Grafik stammt aus der Diplomarbeit und wurde **über alle Artikel inklusive Trainingsdaten** berechnet, obwohl „Testdaten“ darübersteht. Die Werte sind daher höher als auf dem Testset allein.
+Mit vielen Artikeln pro Person wird die Erkennung stabiler, bei wenigen schwankt sie stark. Ab etwa 300 Testartikeln pendelt sich der Trend bei rund 75 % ein. Ausgewertet wurden nur Testdaten.
 
-### Was man über die 65,1 % wissen muss
+### Was man über die 60,2 % wissen muss
 
-Viele Artikel enden mit einer Signatur wie „(Name, 21.8.2024)“. Beim ursprünglichen Training war sie noch im Text, das Modell konnte den Namen also teilweise ablesen, statt den Stil zu lernen. `model/data_utils.py` entfernt die Signatur inzwischen, ein neues Training damit steht noch aus.
+Viele Artikel enden mit einer Signatur wie „(Name, 21.8.2024)“. `model/data_utils.py` entfernt sie vor dem Training, damit das Modell den Namen nicht ablesen kann. In einzelnen Texten kann ein Name trotzdem noch vorkommen. Außerdem lernt das Modell vermutlich nicht nur den Stil, sondern auch typische Themen.
 
 ## Aufbau
 
@@ -42,6 +43,7 @@ derStandard-Sitemaps → Crawler → CSV → MySQL → BERT-Training → Auswert
 ├── crawler/derstandard.py          Artikel sammeln (Archiv oder nur heute)
 ├── database/
 │   ├── schema.sql                  MySQL-Schema (Artikel, Autor:innen, n:m-Zuordnung)
+│   ├── filter_csv.py               Artikel ohne Autor:in weglassen
 │   └── import_articles.py          CSV → MySQL
 ├── airflow/dags/                   täglicher Lauf: crawlen und importieren
 ├── model/
@@ -49,11 +51,12 @@ derStandard-Sitemaps → Crawler → CSV → MySQL → BERT-Training → Auswert
 │   ├── train.py                    Fine-Tuning
 │   ├── evaluate.py                 Auswertung auf dem Testset und Grafiken
 │   └── experiments/                Vorhersage für lange Texte in mehreren Abschnitten
+├── demo/                           Demo-Webseite mit Gradio (in Arbeit)
 ├── notebooks/                      Original-Notebook mit Trainings-Output
-└── results/                        Grafiken aus der Diplomarbeit
+└── results/                        Grafiken der Auswertung
 ```
 
-**Technik:** Python, PyTorch, Hugging Face Transformers, scikit-learn, MySQL, SQLAlchemy, Apache Airflow, BeautifulSoup
+**Technik:** Python, PyTorch, Hugging Face Transformers, scikit-learn, MySQL, SQLAlchemy, Apache Airflow, BeautifulSoup, Gradio
 
 ## Selbst ausführen
 
@@ -66,9 +69,10 @@ pip install -r requirements.txt
 mysql -u root -p < database/schema.sql
 export DB_URL="mysql+mysqlconnector://root:PASSWORT@localhost:3306/diplomarbeit"
 
-# Artikel sammeln und importieren
+# Artikel sammeln, filtern und importieren
 python crawler/derstandard.py archive --start-year 2013
-python database/import_articles.py data/articles.csv
+python database/filter_csv.py
+python database/import_articles.py data/articles_mit_autor.csv
 
 # Trainieren und auswerten (GPU empfohlen)
 cd model
@@ -80,6 +84,6 @@ Artikel und trainiertes Modell sind nicht im Repository: Das Urheberrecht an den
 
 ## Nächste Schritte
 
-- Ohne Signatur neu trainieren und die Accuracy vergleichen
+- Demo-Webseite fertigstellen
 - Vergleich mit einer einfachen Baseline (Character-n-Grams + Logistic Regression)
 - Lange Artikel in mehrere Abschnitte teilen, statt nach 512 Tokens abzuschneiden

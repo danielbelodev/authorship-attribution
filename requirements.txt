@@ -21,3 +21,7 @@ seaborn>=0.13
 tqdm>=4.66
 
 # Airflow wird separat installiert (siehe airflow/README.md)
+
+# Demo
+huggingface-hub>=0.34,<1
+gradio
