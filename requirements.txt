@@ -1,0 +1,23 @@
+# Crawler & Datenbank
+requests>=2.32
+beautifulsoup4>=4.12
+lxml>=5.0
+sqlalchemy>=2.0
+mysql-connector-python>=9.0
+python-dateutil>=2.9
+
+# Modell (BERT)
+torch>=2.2
+transformers>=4.46,<5
+accelerate>=0.26
+scikit-learn>=1.4
+numpy>=1.26
+pandas>=2.2
+scipy>=1.12
+
+# Auswertung & Plots
+matplotlib>=3.8
+seaborn>=0.13
+tqdm>=4.66
+
+# Airflow wird separat installiert (siehe airflow/README.md)

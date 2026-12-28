@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Zugangsdaten
+.env
+
+# Gecrawlte Artikel (das Urheberrecht liegt bei derStandard)
+data/
+*.csv
+
+# Trainierte Modelle (zu groß für Git)
+model/author_classification2/
+model/logs/
+*.safetensors
+*.bin
+*.pt
+
+# Wird von evaluate.py erzeugt, enthält Namen echter Personen
+results/accuracy_per_author_named_barchart.png
+
+# Airflow-Laufzeitdateien und Logs
+airflow_home/
+airflow/logs/
+airflow/airflow.cfg
+airflow/airflow.db
+airflow/*.pid
+airflow/webserver_config.py
+*.log
