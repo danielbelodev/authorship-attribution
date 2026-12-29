@@ -1,0 +1,5 @@
+*
+!demo
+!model
+model/author_classification2
+**/__pycache__

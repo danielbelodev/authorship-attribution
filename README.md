@@ -35,8 +35,9 @@ Viele Artikel enden mit einer Signatur wie „(Name, 21.8.2024)“. `model/data_
 ## Aufbau
 
 ```
-derStandard-Sitemaps → Crawler → CSV → MySQL → BERT-Training → Auswertung
-                       └── täglich mit Airflow ──┘
+derStandard-Sitemaps → Crawler → CSV → MySQL → BERT-Training → Auswertung → Demo
+                       └───── täglich ─────┘
+                             (Airflow)
 ```
 
 ```
@@ -51,12 +52,16 @@ derStandard-Sitemaps → Crawler → CSV → MySQL → BERT-Training → Auswert
 │   ├── train.py                    Fine-Tuning
 │   ├── evaluate.py                 Auswertung auf dem Testset und Grafiken
 │   └── experiments/                Vorhersage für lange Texte in mehreren Abschnitten
-├── demo/                           Demo-Webseite mit Gradio (in Arbeit)
+├── demo/
+│   ├── app.py                      Webseite (Gradio) und Schnittstelle (FastAPI)
+│   ├── predict.py                  Modell laden und Autor:innen vorhersagen
+│   └── requirements.txt            Pakete für den Container
+├── Dockerfile                      Demo als Container
 ├── notebooks/                      Original-Notebook mit Trainings-Output
 └── results/                        Grafiken der Auswertung
 ```
 
-**Technik:** Python, PyTorch, Hugging Face Transformers, scikit-learn, MySQL, SQLAlchemy, Apache Airflow, BeautifulSoup, Gradio
+**Technik:** Python, PyTorch, Hugging Face Transformers, scikit-learn, MySQL, SQLAlchemy, Apache Airflow, BeautifulSoup, Gradio, FastAPI, Docker
 
 ## Selbst ausführen
 
@@ -67,7 +72,7 @@ pip install -r requirements.txt
 
 # Datenbank anlegen und Zugangsdaten setzen
 mysql -u root -p < database/schema.sql
-export DB_URL="mysql+mysqlconnector://root:PASSWORT@localhost:3306/diplomarbeit"
+export DB_URL="mysql+mysqlconnector://root:PASSWORT@localhost:3306/diplomarbeit?charset=utf8mb4&collation=utf8mb4_unicode_ci"
 
 # Artikel sammeln, filtern und importieren
 python crawler/derstandard.py archive --start-year 2013
@@ -82,8 +87,21 @@ python evaluate.py
 
 Artikel und trainiertes Modell sind nicht im Repository: Das Urheberrecht an den Texten liegt bei derStandard, und das Modell ist zu groß für Git.
 
+## Demo
+
+Webseite und Schnittstelle, die zu einem Artikel die fünf wahrscheinlichsten Autor:innen anzeigen. Bei niedrigen Werten weist die Demo darauf hin, dass das Modell unsicher ist.
+
+Voraussetzung ist ein trainiertes Modell unter `model/author_classification2/best` (siehe oben). Dann im Hauptordner:
+
+```bash
+docker build -t autorenerkennung .
+docker run --rm -p 127.0.0.1:7860:7860 -v "$PWD/model/author_classification2/best:/app/model/author_classification2/best:ro" autorenerkennung
+```
+
+- Webseite: http://127.0.0.1:7860
+- Schnittstelle: http://127.0.0.1:7860/docs
+
 ## Nächste Schritte
 
-- Demo-Webseite fertigstellen
 - Vergleich mit einer einfachen Baseline (Character-n-Grams + Logistic Regression)
 - Lange Artikel in mehrere Abschnitte teilen, statt nach 512 Tokens abzuschneiden
